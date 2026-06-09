@@ -45,4 +45,14 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function stokOpnameKeranjangs()
+    {
+        return $this->hasMany(Stok_Opname_Keranjang::class, 'user_id');
+    }
+
+    public function stokOpname()
+    {
+        return $this->hasMany(Stok_Opname::class, 'user_id');
+    }
 }

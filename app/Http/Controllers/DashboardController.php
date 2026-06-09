@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Barang;
+use App\Models\CategoryBarang;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -15,10 +17,18 @@ class DashboardController extends Controller
             'title' => 'Dashboard',
             'list' => ['Home', 'Welcome']
         ];
+        $totalBarang = Barang::count();
+        $totalKategori = CategoryBarang::count();
+        $stokMenipis = Barang::whereColumn('stock', '<=', 'min_stock')
+            ->where('stock', '>', 0)
+            ->count();
+        $stokHabis = Barang::where('stock', '<=', 0)->count();
 
         $activeMenu = 'dashboard';
-        return view('dashboard', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu]);
+        return view('dashboard', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu, 'totalBarang' => $totalBarang, 'totalKategori' => $totalKategori, 'stokMenipis' => $stokMenipis, 'stokHabis' => $stokHabis]);
     }
+
+    public function bantuan() {}
 
     /**
      * Show the form for creating a new resource.

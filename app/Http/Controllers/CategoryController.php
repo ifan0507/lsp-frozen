@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CategoryBuku;
-
+use App\Models\Barang;
+use App\Models\CategoryBarang;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Session;
 
 class CategoryController extends Controller
 {
@@ -14,14 +13,15 @@ class CategoryController extends Controller
      */
     public function index()
     {
-        $data = CategoryBuku::all();
         $breadcrumb = (object)[
-            'title' => 'Management Kategori Buku',
-            'list' => ['Kategori', 'Buku']
+            'title' => 'Kategori Barang',
+            'list' => ['Home', 'Kategori Barang']
         ];
 
+        $categories = CategoryBarang::withCount('barang')->get();
+
         $activeMenu = 'category';
-        return view('category.index', ['activeMenu' => $activeMenu, 'breadcrumb' => $breadcrumb, 'categories' => $data]);
+        return view('category-barang.index', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu, 'categories' => $categories]);
     }
 
     /**
@@ -29,18 +29,7 @@ class CategoryController extends Controller
      */
     public function create()
     {
-        $kode = CategoryBuku::orderBy('id', 'desc')->first();
-        $newKode = $kode ? ((int)substr($kode->kode_category, 2) + 1) : 1;
-        $kodeJenerate = 'KC' . str_pad($newKode, 3, '0', STR_PAD_LEFT);
-
-
-        $breadcrumb = (object)[
-            'title' => 'Tambah Kategori Buku',
-            'list' => ['Kategori', 'Buku']
-        ];
-
-        $activeMenu = 'category';
-        return view('category.create', ['activeMenu' => $activeMenu, 'breadcrumb' => $breadcrumb, 'kode' => $kodeJenerate]);
+        //
     }
 
     /**
@@ -49,22 +38,16 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => ['required', 'unique:category_bukus,name'],
+            'nama_kategori' => 'required|string|max:255|unique:category_barangs,name',
         ], [
-            'name.required' => 'Nama kategori harus diisi.',
-            'name.unique' => 'Nama kategori sudah dipakai.'
+            'nama_kategori.unique' => 'Nama kategori sudah ada.',
         ]);
 
-        try {
-            CategoryBuku::create([
-                'kode_category' => $request->kode_category,
-                'name' => $request->name,
-            ]);
-            Session::flash('status', 'Disimpan');
-            return redirect()->route('category');
-        } catch (\Exception $e) {
-            return redirect()->route('category')->with('error', 'Gagal menyimpan data kategori.');
-        }
+        CategoryBarang::create([
+            'name' => $request->nama_kategori,
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Kategori berhasil ditambahkan']);
     }
 
     /**
@@ -80,15 +63,7 @@ class CategoryController extends Controller
      */
     public function edit(string $id)
     {
-        $category = CategoryBuku::findOrFail($id);
-
-        $breadcrumb = (object)[
-            'title' => 'Update Kategori Buku',
-            'list' => ['Kategori', 'Buku']
-        ];
-
-        $activeMenu = 'category';
-        return view('category.edit', compact('category', 'breadcrumb', 'activeMenu'));
+        return CategoryBarang::findOrFail($id);
     }
 
     /**
@@ -96,33 +71,20 @@ class CategoryController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $category = CategoryBuku::findOrFail($id);
+        $category = CategoryBarang::findOrFail($id);
 
-        if ($category['name'] == $request->input('e-name')) {
-            $roleName = ['required'];
-        } else {
-            $roleName = ['required', 'unique:category_bukus,name'];
+        if ($category->name !== $request->e_nama_kategori) {
+            $request->validate([
+                'e_nama_kategori' => 'required|string|max:255|unique:category_barangs,name,' . $id,
+            ], [
+                'e_nama_kategori.unique' => 'Nama kategori sudah ada.',
+            ]);
         }
-
-        $request->validate([
-            'e-name' => $roleName,
-        ], [
-            'e-kode_category.required' => 'Kode kategori harus diisi.',
-            'e-kode_category.unique' => 'Kode kategori sudah dipakai.',
-            'e-name.required' => 'Nama kategori harus diisi.',
-            'e-name.unique' => 'Nama kategori sudah dipakai.'
+        $category->update([
+            'name' => $request->e_nama_kategori,
         ]);
 
-        try {
-            CategoryBuku::where('id', $id)->update([
-                'kode_category' => $request->input('e-kode_category'),
-                'name' => $request->input('e-name'),
-            ]);
-            Session::flash('status', 'Diperbarui');
-            return redirect()->route('category');
-        } catch (\Exception $e) {
-            return redirect()->route('category');
-        }
+        return response()->json(['success' => true, 'message' => 'Kategori berhasil diperbarui']);
     }
 
     /**
@@ -130,14 +92,20 @@ class CategoryController extends Controller
      */
     public function destroy(string $id)
     {
-        try {
-            CategoryBuku::where('id', $id)->update([
-                'delete_at' => '1'
-            ]);
-            Session::flash('status', 'Dihapus.');
-            return redirect()->route('category');
-        } catch (\Exception $e) {
-            return redirect()->route('category')->with('error', 'Gagal menghapus data kategori.');
-        }
+        $barangWithCategory = Barang::where('kategori_id', $id)->get();
+        $barangWithCategory->each(function ($barang) {
+            $barang->update(['delete_at' => '1']);
+        });
+        CategoryBarang::where('id', $id)->update(['delete_at' => '1']);
+        return response()->json(['success' => true, 'message' => 'Kategori berhasil dinonaktifkan']);
+    }
+    public function activate(string $id)
+    {
+        $barangWithCategory = Barang::where('kategori_id', $id)->get();
+        $barangWithCategory->each(function ($barang) {
+            $barang->update(['delete_at' => '0']);
+        });
+        CategoryBarang::where('id', $id)->update(['delete_at' => '0']);
+        return response()->json(['success' => true, 'message' => 'Kategori berhasil diaktifkan']);
     }
 }
