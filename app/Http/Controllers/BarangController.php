@@ -88,7 +88,16 @@ class BarangController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id) {}
+    public function show(string $id)
+    {
+        $breadcrumb = (object)[
+            'title' => 'Detail Barang',
+            'list' => ['Home', 'Barang', 'Detail Barang']
+        ];
+        $barang = Barang::with('category')->findOrFail($id);
+        $activeMenu = 'barang';
+        return view('barang.show', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu, 'barang' => $barang]);
+    }
 
     /**
      * Show the form for editing the specified resource.

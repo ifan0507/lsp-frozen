@@ -19,13 +19,14 @@ class DashboardController extends Controller
         ];
         $totalBarang = Barang::count();
         $totalKategori = CategoryBarang::count();
-        $stokMenipis = Barang::whereColumn('stock', '<=', 'min_stock')
+        $stokMenipis = Barang::where('stock', '<', 20)
             ->where('stock', '>', 0)
             ->count();
         $stokHabis = Barang::where('stock', '<=', 0)->count();
-
+        $barangs = Barang::with('category')->get();
+        $categories = CategoryBarang::where('delete_at', '0')->get();
         $activeMenu = 'dashboard';
-        return view('dashboard', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu, 'totalBarang' => $totalBarang, 'totalKategori' => $totalKategori, 'stokMenipis' => $stokMenipis, 'stokHabis' => $stokHabis]);
+        return view('dashboard', ['breadcrumb' => $breadcrumb, 'activeMenu' => $activeMenu, 'totalBarang' => $totalBarang, 'totalKategori' => $totalKategori, 'stokMenipis' => $stokMenipis, 'stokHabis' => $stokHabis, 'barangs' => $barangs, 'categories' => $categories]);
     }
 
     public function bantuan() {}

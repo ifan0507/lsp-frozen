@@ -13,12 +13,12 @@
                 <span>Kategori Barang</span>
             </a>
         </li>
-        <li class="nav-item">
+        {{-- <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('barang') ? '' : 'collapsed' }}" href="{{ route('barang') }}">
                 <i class="bi bi-box"></i>
                 <span>Barang</span>
             </a>
-        </li>
+        </li> --}}
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('stok-opname') ? '' : 'collapsed' }}"
                 href="{{ route('stok-opname') }}">
